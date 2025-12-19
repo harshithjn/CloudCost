@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: cost-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: cost_admin
+      POSTGRES_PASSWORD: cost_pass
+      POSTGRES_DB: cost_optimizer
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
