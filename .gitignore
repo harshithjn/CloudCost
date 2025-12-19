@@ -1,18 +1,18 @@
-# Go
-bin/
-*.exe
-*.out
-
-# Environment
-.env
-
-# Docker
-pgdata/
-
 # Terraform
 .terraform/
 *.tfstate
 *.tfstate.backup
+.terraform.lock.hcl
+
+# Generated data
+*.parquet
+
+# Docker
+pgdata/
+
+# Go
+bin/
+*.out
 
 # Python
 __pycache__/
