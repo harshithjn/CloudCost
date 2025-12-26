@@ -23,8 +23,8 @@ def upload_to_s3():
     
     # Check if local file exists
     if not os.path.exists(local_file):
-        print(f"❌ Local file not found: {local_file}")
-        print("💡 Run 'make generate-data' first to create sample data")
+        print(f" Local file not found: {local_file}")
+        print(" Run 'make generate-data' first to create sample data")
         return False
     
     try:
@@ -36,7 +36,7 @@ def upload_to_s3():
         # Upload file
         s3_client.upload_file(local_file, bucket_name, s3_key)
         
-        print(f"✅ Successfully uploaded to S3")
+        print(f" Successfully uploaded to S3")
         print(f"📍 S3 Location: s3://{bucket_name}/{s3_key}")
         print(f"🔗 S3 Path for API: s3://{bucket_name}/cur/{current_date.year}/{current_date.month:02d}/*.parquet")
         
@@ -46,14 +46,14 @@ def upload_to_s3():
   -d '{{"source": "s3", "file_path": "s3://{bucket_name}/cur/{current_date.year}/{current_date.month:02d}/*.parquet"}}'
 '''
         
-        print(f"\n💡 Test S3 ingestion with:")
+        print(f"\n Test S3 ingestion with:")
         print(api_command)
         
         return True
         
     except Exception as e:
-        print(f"❌ Failed to upload to S3: {e}")
-        print("💡 Make sure AWS credentials are configured:")
+        print(f" Failed to upload to S3: {e}")
+        print(" Make sure AWS credentials are configured:")
         print("   export AWS_ACCESS_KEY_ID=your-access-key")
         print("   export AWS_SECRET_ACCESS_KEY=your-secret-key")
         print("   export AWS_REGION=ap-south-1")
@@ -65,18 +65,18 @@ def main():
     
     # Check AWS credentials
     if not os.getenv('AWS_ACCESS_KEY_ID') or not os.getenv('AWS_SECRET_ACCESS_KEY'):
-        print("⚠️  AWS credentials not found in environment variables")
-        print("💡 Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
-        print("💡 Or configure AWS CLI with 'aws configure'")
+        print("  AWS credentials not found in environment variables")
+        print(" Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+        print(" Or configure AWS CLI with 'aws configure'")
         print()
     
     success = upload_to_s3()
     
     if success:
-        print("\n🎉 Upload completed successfully!")
-        print("🚀 You can now test S3-based ingestion via the API")
+        print("\n Upload completed successfully!")
+        print(" You can now test S3-based ingestion via the API")
     else:
-        print("\n❌ Upload failed")
+        print("\n Upload failed")
         sys.exit(1)
 
 if __name__ == "__main__":

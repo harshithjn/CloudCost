@@ -11,28 +11,28 @@ import (
 )
 
 func main() {
-	log.Println("🚀 Starting CloudCost API Service")
+	log.Println(" Starting CloudCost API Service")
 
 	// Load configuration
 	config := LoadConfig()
 	if err := config.Validate(); err != nil {
-		log.Fatalf("❌ Configuration error: %v", err)
+		log.Fatalf(" Configuration error: %v", err)
 	}
 
-	log.Printf("📋 Configuration loaded - Server: %s, DB: %s:%d", 
+	log.Printf(" Configuration loaded - Server: %s, DB: %s:%d", 
 		config.ServerAddress(), config.PostgresHost, config.PostgresPort)
 
 	// Initialize database service
 	dbService, err := NewDatabaseService(config.PostgresDSN())
 	if err != nil {
-		log.Fatalf("❌ Failed to initialize database service: %v", err)
+		log.Fatalf(" Failed to initialize database service: %v", err)
 	}
 	defer dbService.Close()
 
 	// Initialize ingestion service
 	ingestionService, err := NewIngestionService(dbService, config)
 	if err != nil {
-		log.Fatalf("❌ Failed to initialize ingestion service: %v", err)
+		log.Fatalf(" Failed to initialize ingestion service: %v", err)
 	}
 	defer ingestionService.Close()
 
@@ -53,7 +53,7 @@ func main() {
 
 	// Start server in a goroutine
 	go func() {
-		log.Printf("🌐 API server starting on %s", config.ServerAddress())
+		log.Printf(" API server starting on %s", config.ServerAddress())
 		log.Println("📡 Available endpoints:")
 		log.Println("   GET  /health           - Health check")
 		log.Println("   POST /ingest           - Trigger data ingestion")
@@ -61,9 +61,13 @@ func main() {
 		log.Println("   GET  /jobs/{id}        - Get job status")
 		log.Println("   GET  /cost/summary     - Get cost summary")
 		log.Println("   GET  /cost/daily       - Get daily cost breakdown")
+		log.Println("   GET  /cost/spikes      - Get cost spikes")
+		log.Println("   GET  /cost/trends      - Get cost trends")
+		log.Println("   GET  /analytics/report - Get analytics report")
+		log.Println("   GET  /analytics/insights - Get service insights")
 		
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("❌ Server failed to start: %v", err)
+			log.Fatalf(" Server failed to start: %v", err)
 		}
 	}()
 
@@ -72,7 +76,7 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	log.Println("🛑 Shutting down server...")
+	log.Println(" Shutting down server...")
 
 	// Create a deadline for shutdown
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -80,8 +84,8 @@ func main() {
 
 	// Attempt graceful shutdown
 	if err := server.Shutdown(ctx); err != nil {
-		log.Printf("⚠️ Server forced to shutdown: %v", err)
+		log.Printf(" Server forced to shutdown: %v", err)
 	}
 
-	log.Println("✅ Server shutdown complete")
+	log.Println(" Server shutdown complete")
 }

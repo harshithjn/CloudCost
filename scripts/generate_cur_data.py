@@ -130,10 +130,10 @@ def generate_cur_data(days=30, records_per_day=100, output_file="sample_cur.parq
     total_cost = df['line_item_unblended_cost'].sum()
     service_costs_summary = df.groupby('line_item_product_code')['line_item_unblended_cost'].sum().sort_values(ascending=False)
     
-    print(f"\n✅ Generated {len(df)} records in {output_file}")
-    print(f"📊 Total cost: ${total_cost:.2f}")
-    print(f"📅 Date range: {df['line_item_usage_start_date'].min()} to {df['line_item_usage_start_date'].max()}")
-    print(f"\n🏷️  Top services by cost:")
+    print(f"\n Generated {len(df)} records in {output_file}")
+    print(f" Total cost: ${total_cost:.2f}")
+    print(f" Date range: {df['line_item_usage_start_date'].min()} to {df['line_item_usage_start_date'].max()}")
+    print(f"\n  Top services by cost:")
     for service, cost in service_costs_summary.head(5).items():
         print(f"   {service}: ${cost:.2f}")
     

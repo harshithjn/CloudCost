@@ -37,7 +37,7 @@ func NewPostgresStore(dsn string) (*PostgresStore, error) {
 		return nil, fmt.Errorf("failed to initialize schema: %w", err)
 	}
 
-	log.Println("✅ PostgreSQL connection established")
+	log.Println(" PostgreSQL connection established")
 	return store, nil
 }
 
@@ -102,7 +102,7 @@ func (p *PostgresStore) initializeSchema() error {
 		}
 	}
 
-	log.Println("📋 Database schema initialized")
+	log.Println(" Database schema initialized")
 	return nil
 }
 
@@ -183,7 +183,7 @@ func (p *PostgresStore) StartIngestionJob(sourceFile string) (string, error) {
 		return "", fmt.Errorf("failed to start ingestion job: %w", err)
 	}
 
-	log.Printf("🚀 Started ingestion job: %s", jobID)
+	log.Printf(" Started ingestion job: %s", jobID)
 	return jobID, nil
 }
 

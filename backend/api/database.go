@@ -28,7 +28,7 @@ func NewDatabaseService(dsn string) (*DatabaseService, error) {
 	}
 
 	service := &DatabaseService{db: db}
-	log.Println("✅ Database service connected")
+	log.Println(" Database service connected")
 	return service, nil
 }
 

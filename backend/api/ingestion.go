@@ -38,7 +38,7 @@ func NewIngestionService(dbStore *DatabaseService, config *Config) (*IngestionSe
 		return nil, fmt.Errorf("failed to initialize DuckDB: %w", err)
 	}
 
-	log.Println("✅ Ingestion service initialized")
+	log.Println(" Ingestion service initialized")
 	return service, nil
 }
 
@@ -63,7 +63,7 @@ func (i *IngestionService) initializeExtensions() error {
 		}
 	}
 
-	log.Println("✅ DuckDB extensions loaded")
+	log.Println(" DuckDB extensions loaded")
 	return nil
 }
 
@@ -77,7 +77,7 @@ func (i *IngestionService) IngestFromS3(s3Path string) (*IngestResponse, error) 
 		return nil, fmt.Errorf("failed to start job tracking: %w", err)
 	}
 
-	log.Printf("🚀 Starting S3 ingestion job: %s", jobID)
+	log.Printf(" Starting S3 ingestion job: %s", jobID)
 	log.Printf("📂 S3 Path: %s", s3Path)
 
 	// Set AWS credentials if provided
@@ -99,7 +99,7 @@ func (i *IngestionService) IngestFromS3(s3Path string) (*IngestResponse, error) 
 	recordsInserted := 0
 	for _, summary := range summaries {
 		if err := i.insertDailyCostSummary(summary); err != nil {
-			log.Printf("⚠️ Failed to insert summary: %v", err)
+			log.Printf(" Failed to insert summary: %v", err)
 			continue
 		}
 		recordsInserted++
@@ -108,11 +108,11 @@ func (i *IngestionService) IngestFromS3(s3Path string) (*IngestResponse, error) 
 	// Analyze and insert resource costs
 	resources, err := i.analyzeResourceCostsFromS3(s3Path)
 	if err != nil {
-		log.Printf("⚠️ Failed to analyze resource costs: %v", err)
+		log.Printf(" Failed to analyze resource costs: %v", err)
 	} else {
 		for _, resource := range resources {
 			if err := i.insertResourceCost(resource); err != nil {
-				log.Printf("⚠️ Failed to insert resource cost: %v", err)
+				log.Printf(" Failed to insert resource cost: %v", err)
 				continue
 			}
 			recordsInserted++
@@ -124,10 +124,10 @@ func (i *IngestionService) IngestFromS3(s3Path string) (*IngestResponse, error) 
 	processingTime := time.Since(startTime)
 	
 	if err := i.updateIngestionJob(jobID, "completed", totalRecords, recordsInserted, ""); err != nil {
-		log.Printf("⚠️ Failed to update job status: %v", err)
+		log.Printf(" Failed to update job status: %v", err)
 	}
 
-	log.Printf("✅ S3 ingestion completed: %d records processed, %d inserted", totalRecords, recordsInserted)
+	log.Printf(" S3 ingestion completed: %d records processed, %d inserted", totalRecords, recordsInserted)
 
 	return &IngestResponse{
 		JobID:             jobID,
@@ -151,7 +151,7 @@ func (i *IngestionService) IngestFromLocal(filePath string) (*IngestResponse, er
 		return nil, fmt.Errorf("failed to start job tracking: %w", err)
 	}
 
-	log.Printf("🚀 Starting local ingestion job: %s", jobID)
+	log.Printf(" Starting local ingestion job: %s", jobID)
 	log.Printf("📁 File Path: %s", filePath)
 
 	// Analyze data from local file
@@ -165,7 +165,7 @@ func (i *IngestionService) IngestFromLocal(filePath string) (*IngestResponse, er
 	recordsInserted := 0
 	for _, summary := range summaries {
 		if err := i.insertDailyCostSummary(summary); err != nil {
-			log.Printf("⚠️ Failed to insert summary: %v", err)
+			log.Printf(" Failed to insert summary: %v", err)
 			continue
 		}
 		recordsInserted++
@@ -174,11 +174,11 @@ func (i *IngestionService) IngestFromLocal(filePath string) (*IngestResponse, er
 	// Analyze and insert resource costs
 	resources, err := i.analyzeResourceCostsFromFile(filePath)
 	if err != nil {
-		log.Printf("⚠️ Failed to analyze resource costs: %v", err)
+		log.Printf(" Failed to analyze resource costs: %v", err)
 	} else {
 		for _, resource := range resources {
 			if err := i.insertResourceCost(resource); err != nil {
-				log.Printf("⚠️ Failed to insert resource cost: %v", err)
+				log.Printf(" Failed to insert resource cost: %v", err)
 				continue
 			}
 			recordsInserted++
@@ -190,10 +190,10 @@ func (i *IngestionService) IngestFromLocal(filePath string) (*IngestResponse, er
 	processingTime := time.Since(startTime)
 	
 	if err := i.updateIngestionJob(jobID, "completed", totalRecords, recordsInserted, ""); err != nil {
-		log.Printf("⚠️ Failed to update job status: %v", err)
+		log.Printf(" Failed to update job status: %v", err)
 	}
 
-	log.Printf("✅ Local ingestion completed: %d records processed, %d inserted", totalRecords, recordsInserted)
+	log.Printf(" Local ingestion completed: %d records processed, %d inserted", totalRecords, recordsInserted)
 
 	return &IngestResponse{
 		JobID:             jobID,

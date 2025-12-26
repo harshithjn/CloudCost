@@ -87,7 +87,7 @@ func (d *DuckDBAnalyzer) initializeExtensions() error {
 		}
 	}
 
-	log.Println("✅ DuckDB extensions loaded successfully")
+	log.Println(" DuckDB extensions loaded successfully")
 	return nil
 }
 
@@ -141,7 +141,7 @@ func (d *DuckDBAnalyzer) AnalyzeCostDataFromFile(filePath string) ([]DailyCostSu
 		return nil, fmt.Errorf("error iterating rows: %w", err)
 	}
 
-	log.Printf("📊 Analyzed %d daily cost summaries from %s", len(summaries), filePath)
+	log.Printf(" Analyzed %d daily cost summaries from %s", len(summaries), filePath)
 	return summaries, nil
 }
 
@@ -197,7 +197,7 @@ func (d *DuckDBAnalyzer) AnalyzeResourceCostsFromFile(filePath string) ([]Resour
 		return nil, fmt.Errorf("error iterating resource rows: %w", err)
 	}
 
-	log.Printf("🔍 Analyzed %d resource cost records from %s", len(resources), filePath)
+	log.Printf(" Analyzed %d resource cost records from %s", len(resources), filePath)
 	return resources, nil
 }
 
@@ -269,6 +269,6 @@ func (d *DuckDBAnalyzer) AnalyzeCostDataFromS3(s3Path string, config *Config) ([
 		return nil, fmt.Errorf("error iterating S3 rows: %w", err)
 	}
 
-	log.Printf("☁️ Analyzed %d daily cost summaries from S3: %s", len(summaries), s3Path)
+	log.Printf("☁ Analyzed %d daily cost summaries from S3: %s", len(summaries), s3Path)
 	return summaries, nil
 }
