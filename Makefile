@@ -22,14 +22,27 @@ terraform-destroy: ## Destroy Terraform resources
 	cd infra/terraform && terraform destroy
 
 # Docker commands
-docker-up: ## Start local PostgreSQL
-	docker-compose up -d postgres
+docker-up: ## Start local PostgreSQL and Grafana
+	docker-compose up -d
 
 docker-down: ## Stop local services
 	docker-compose down
 
 docker-logs: ## Show PostgreSQL logs
 	docker-compose logs -f postgres
+
+grafana-logs: ## Show Grafana logs
+	docker-compose logs -f grafana
+
+grafana-status: ## Check Grafana status
+	@echo "🔍 Grafana Status:"
+	@curl -s http://localhost:3000/api/health | jq || echo "Grafana not responding"
+	@echo "📊 Access Grafana at: http://localhost:3000 (admin/admin123)"
+
+grafana-import-dashboards: ## Import CloudCost dashboards to Grafana
+	@echo "📊 Importing CloudCost dashboards..."
+	@echo "Dashboards are automatically provisioned from ./grafana/dashboards/"
+	@echo "Access them at: http://localhost:3000/dashboards"
 
 # Data commands
 generate-data: ## Generate sample CUR data

@@ -94,48 +94,62 @@ export default function Dashboard() {
     return (
         <DashboardLayout>
             {error && (
-                <div className="mb-6 rounded-lg bg-red-50 border border-red-200 p-4">
-                    <div className="text-red-800">
+                <div className="mb-6 rounded-lg border border-red-900/40 bg-red-950/50 p-4 animate-fade-in-up">
+                    <div className="text-red-300">
                         <strong>Error:</strong> {error}
                     </div>
                 </div>
             )}
 
             {/* Overview Section */}
-            <section className="mb-8">
-                <h2 className="text-xl font-semibold text-slate-900 mb-4">Overview</h2>
+            <section className="mb-8 animate-fade-in-up">
+                <h2 className="mb-6 text-2xl font-bold text-white">
+                    <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+                        Cost Overview
+                    </span>
+                </h2>
+
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     <MetricCard
                         title="Total Cloud Spend"
                         value={totalSpend}
                         change={costChange}
                         changeLabel="vs last period"
-                        icon={<DollarSign className="h-4 w-4 text-slate-600" />}
+                        icon={<DollarSign className="h-5 w-5 text-blue-400" />}
                         loading={loadingSummary}
                     />
+
                     <MetricCard
                         title="Potential Savings"
                         value={totalSavings}
-                        icon={<TrendingUp className="h-4 w-4 text-green-600" />}
+                        icon={<TrendingUp className="h-5 w-5 text-green-400" />}
                         loading={loadingRecommendations}
                     />
+
                     <MetricCard
                         title="Cost Spikes"
                         value={costSpikes.length.toString()}
-                        icon={<AlertTriangle className="h-4 w-4 text-orange-600" />}
+                        icon={<AlertTriangle className="h-5 w-5 text-orange-400" />}
                         loading={loadingSpikes}
                     />
+
                     <MetricCard
                         title="Recommendations"
                         value={recommendations.length.toString()}
-                        icon={<Lightbulb className="h-4 w-4 text-yellow-600" />}
+                        icon={<Lightbulb className="h-5 w-5 text-yellow-400" />}
                         loading={loadingRecommendations}
                     />
                 </div>
             </section>
 
+
             {/* Charts Section */}
-            <section className="mb-8">
+            <section className="mb-8 animate-slide-in-left" style={{ animationDelay: '0.2s' }}>
+                <h2 className="mb-6 text-2xl font-bold text-white">
+                    <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                        Analytics & Trends
+                    </span>
+                </h2>
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <ServiceSpendChart
                         data={serviceSpendData}
@@ -149,7 +163,12 @@ export default function Dashboard() {
             </section>
 
             {/* Cost Spikes Section */}
-            <section className="mb-8">
+            <section className="mb-8 animate-slide-in-right" style={{ animationDelay: '0.4s' }}>
+                <h2 className="mb-6 text-2xl font-bold text-white">
+                    <span className="bg-gradient-to-r from-orange-400 to-red-400 bg-clip-text text-transparent">
+                        Cost Anomalies
+                    </span>
+                </h2>
                 <CostSpikesTable
                     data={costSpikes}
                     loading={loadingSpikes}
@@ -157,7 +176,12 @@ export default function Dashboard() {
             </section>
 
             {/* Recommendations Section */}
-            <section className="mb-8">
+            <section className="mb-8 animate-fade-in-up" style={{ animationDelay: '0.6s' }}>
+                <h2 className="mb-6 text-2xl font-bold text-white">
+                    <span className="bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
+                        Optimization Recommendations
+                    </span>
+                </h2>
                 <RecommendationsTable
                     data={recommendations}
                     loading={loadingRecommendations}

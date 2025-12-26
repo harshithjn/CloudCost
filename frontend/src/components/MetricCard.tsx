@@ -28,31 +28,31 @@ export default function MetricCard({
 
     const getTrendIcon = () => {
         if (change === undefined) return null;
-        if (change > 0) return <TrendingUp className="h-4 w-4 text-red-500" />;
-        if (change < 0) return <TrendingDown className="h-4 w-4 text-green-500" />;
-        return <Minus className="h-4 w-4 text-slate-500" />;
+        if (change > 0) return <TrendingUp className="h-4 w-4 text-red-400" />;
+        if (change < 0) return <TrendingDown className="h-4 w-4 text-green-400" />;
+        return <Minus className="h-4 w-4 text-muted-foreground" />;
     };
 
     const getTrendColor = () => {
-        if (change === undefined) return 'text-slate-600';
-        if (change > 0) return 'text-red-600';
-        if (change < 0) return 'text-green-600';
-        return 'text-slate-600';
+        if (change === undefined) return 'text-muted-foreground';
+        if (change > 0) return 'text-red-400';
+        if (change < 0) return 'text-green-400';
+        return 'text-muted-foreground';
     };
 
     if (loading) {
         return (
-            <Card>
+            <Card className="bg-gray-900/90 border-gray-800 rounded-lg p-6 shadow-xl">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-slate-600">
+                    <CardTitle className="text-sm font-medium text-gray-400">
                         {title}
                     </CardTitle>
-                    {icon}
+                    <div className="opacity-50">{icon}</div>
                 </CardHeader>
                 <CardContent>
                     <div className="animate-pulse">
-                        <div className="h-8 bg-slate-200 rounded mb-2"></div>
-                        <div className="h-4 bg-slate-200 rounded w-24"></div>
+                        <div className="h-8 bg-gray-800 rounded mb-2 shimmer"></div>
+                        <div className="h-4 bg-gray-800 rounded w-24 shimmer"></div>
                     </div>
                 </CardContent>
             </Card>
@@ -60,15 +60,17 @@ export default function MetricCard({
     }
 
     return (
-        <Card>
+        <Card className="bg-gray-900/90 border-gray-800 rounded-lg p-6 shadow-xl hover:bg-gray-800/90 transition-all duration-300 hover:scale-105 group">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">
+                <CardTitle className="text-sm font-medium text-gray-400 group-hover:text-white transition-colors">
                     {title}
                 </CardTitle>
-                {icon}
+                <div className="opacity-70 group-hover:opacity-100 transition-opacity">
+                    {icon}
+                </div>
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-white mb-1">
                     {formatValue(value)}
                 </div>
                 {change !== undefined && (

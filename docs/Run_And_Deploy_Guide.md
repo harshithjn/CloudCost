@@ -43,21 +43,90 @@ OBSERVABILITY_PORT=9090
 
 # Frontend Configuration
 VITE_API_BASE_URL=http://localhost:8080
+
+# Grafana Configuration
+GRAFANA_PORT=3000
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=admin123
 ```
 
 ### Step 1: Infrastructure Setup
 
-Start the local PostgreSQL database:
+Start the local PostgreSQL database and Grafana:
 
 ```bash
-# Start PostgreSQL container
+# Start PostgreSQL and Grafana containers
 make docker-up
 
-# Verify database is running
+# Verify services are running
 make db-status
+make grafana-status
 ```
 
-### Step 2: Sample Data Generation
+### Step 2: Grafana Dashboard Setup
+
+Configure Grafana for CloudCost monitoring and visualization:
+
+```bash
+# Access Grafana web interface
+open http://localhost:3000
+
+# Default credentials:
+# Username: admin
+# Password: admin123
+```
+
+**Configure PostgreSQL Data Source:**
+
+1. Navigate to **Configuration > Data Sources**
+2. Click **Add data source**
+3. Select **PostgreSQL**
+4. Configure connection:
+   - **Host**: `postgres:5432` (or `localhost:5433` if running locally)
+   - **Database**: `cost_optimizer`
+   - **User**: `cost_admin`
+   - **Password**: `cost_pass`
+   - **SSL Mode**: `disable` (for local development)
+5. Click **Save & Test**
+
+**Import CloudCost Dashboards:**
+
+```bash
+# Import pre-built dashboards
+make grafana-import-dashboards
+
+# Or manually import from the Grafana UI:
+# 1. Go to Dashboards > Import
+# 2. Upload JSON files from ./grafana/dashboards/
+```
+
+**Available Dashboards:**
+
+1. **Cost Overview Dashboard**
+   - Total spend metrics
+   - Daily/weekly/monthly trends
+   - Service breakdown charts
+   - Cost spike alerts
+
+2. **Service Performance Dashboard**
+   - Per-service cost analysis
+   - Resource utilization metrics
+   - Optimization opportunities
+   - Forecasting charts
+
+3. **Operational Dashboard**
+   - System health metrics
+   - API response times
+   - Database performance
+   - Error rates and alerts
+
+4. **Executive Summary Dashboard**
+   - High-level cost KPIs
+   - Savings achieved
+   - Budget vs actual spending
+   - ROI metrics
+
+### Step 3: Sample Data Generation
 
 Generate sample AWS CUR data for development:
 
@@ -69,7 +138,7 @@ make generate-data
 ls -la *.parquet
 ```
 
-### Step 3: Data Ingestion
+### Step 4: Data Ingestion
 
 Process the sample data through the ingestion pipeline:
 
@@ -81,7 +150,7 @@ make run-ingestion
 make db-status
 ```
 
-### Step 4: Analytics Processing
+### Step 5: Analytics Processing
 
 Run analytics to generate insights and recommendations:
 
@@ -93,7 +162,7 @@ make run-analytics
 make run-recommendations
 ```
 
-### Step 5: Backend Services
+### Step 6: Backend Services
 
 Start the API service to expose data through REST endpoints:
 
@@ -106,7 +175,19 @@ make api-health
 make api-summary
 ```
 
-### Step 6: Frontend Development
+### Step 7: Observability Service
+
+Start the observability service for metrics collection:
+
+```bash
+# Start observability service (runs on port 9090)
+make run-observability
+
+# Verify metrics endpoint
+curl http://localhost:9090/metrics
+```
+
+### Step 8: Frontend Development
 
 Install dependencies and start the React development server:
 
@@ -114,17 +195,133 @@ Install dependencies and start the React development server:
 # Install frontend dependencies
 make install-frontend
 
-# Start development server (runs on port 3000)
+# Start development server (runs on port 5173)
 make run-frontend
 ```
 
-### Step 7: Access Application
+### Step 9: Access Application
 
 Open your browser and navigate to:
 
-- **Frontend Application**: http://localhost:3000
+- **Frontend Application**: http://localhost:5173
+- **Grafana Dashboards**: http://localhost:3000 (admin/admin123)
 - **API Health Check**: http://localhost:8080/health
 - **Cost Summary API**: http://localhost:8080/cost/summary
+- **Observability Metrics**: http://localhost:9090/metrics
+
+## Grafana Dashboard Configuration
+
+### Dashboard Panels and Queries
+
+**1. Total Cost Overview Panel:**
+```sql
+SELECT 
+    DATE_TRUNC('day', usage_date) as time,
+    SUM(unblended_cost) as total_cost
+FROM cost_data 
+WHERE usage_date >= NOW() - INTERVAL '30 days'
+GROUP BY DATE_TRUNC('day', usage_date)
+ORDER BY time;
+```
+
+**2. Service Cost Breakdown Panel:**
+```sql
+SELECT 
+    service_name,
+    SUM(unblended_cost) as cost,
+    COUNT(*) as usage_count
+FROM cost_data 
+WHERE usage_date >= NOW() - INTERVAL '7 days'
+GROUP BY service_name
+ORDER BY cost DESC
+LIMIT 10;
+```
+
+**3. Cost Spikes Alert Panel:**
+```sql
+SELECT 
+    detected_date as time,
+    service_name,
+    spike_cost,
+    baseline_cost,
+    severity
+FROM cost_spikes 
+WHERE detected_date >= NOW() - INTERVAL '24 hours'
+ORDER BY detected_date DESC;
+```
+
+**4. Recommendations Panel:**
+```sql
+SELECT 
+    created_at as time,
+    service_name,
+    title,
+    potential_savings,
+    priority
+FROM recommendations 
+WHERE status = 'active'
+ORDER BY potential_savings DESC
+LIMIT 5;
+```
+
+### Setting Up Alerts
+
+**1. Cost Spike Alert:**
+- **Query**: Cost increase > 50% from baseline
+- **Condition**: `spike_multiplier > 1.5`
+- **Frequency**: Every 5 minutes
+- **Notification**: Slack/Email
+
+**2. High Cost Service Alert:**
+- **Query**: Service cost > $1000/day
+- **Condition**: `daily_cost > 1000`
+- **Frequency**: Daily at 9 AM
+- **Notification**: Email to FinOps team
+
+**3. Recommendation Alert:**
+- **Query**: New high-priority recommendations
+- **Condition**: `priority = 'high' AND created_at > NOW() - INTERVAL '1 hour'`
+- **Frequency**: Hourly
+- **Notification**: Slack channel
+
+### Custom Dashboard Creation
+
+**Create a New Dashboard:**
+
+1. Go to **Dashboards > New Dashboard**
+2. Click **Add Panel**
+3. Select **PostgreSQL** as data source
+4. Write your SQL query
+5. Configure visualization type (Graph, Table, Stat, etc.)
+6. Set panel title and description
+7. Save the dashboard
+
+**Example Custom Panel - Monthly Savings:**
+```sql
+SELECT 
+    DATE_TRUNC('month', created_at) as month,
+    SUM(potential_savings) as total_savings,
+    COUNT(*) as recommendations_count
+FROM recommendations 
+WHERE status = 'implemented'
+GROUP BY DATE_TRUNC('month', created_at)
+ORDER BY month;
+```
+
+### Grafana Variables and Templating
+
+**Create Dashboard Variables:**
+
+1. Go to **Dashboard Settings > Variables**
+2. Add new variable:
+   - **Name**: `service_filter`
+   - **Type**: Query
+   - **Query**: `SELECT DISTINCT service_name FROM cost_data ORDER BY service_name`
+3. Use in panels: `WHERE service_name = '$service_filter'`
+
+**Time Range Variables:**
+- Use Grafana's built-in `$__timeFrom()` and `$__timeTo()` functions
+- Example: `WHERE usage_date BETWEEN $__timeFrom() AND $__timeTo()`
 
 ## Running Backend Services
 
