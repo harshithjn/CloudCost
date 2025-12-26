@@ -12,6 +12,31 @@ services:
       POSTGRES_DB: cost_optimizer
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - cloudcost-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: cost-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_INSTALL_PLUGINS: grafana-clock-panel,grafana-simple-json-datasource
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      - cloudcost-network
+    depends_on:
+      - postgres
 
 volumes:
   pgdata:
+  grafana-data:
+
+networks:
+  cloudcost-network:
+    driver: bridge

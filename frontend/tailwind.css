@@ -1,0 +1,29 @@
+/* Tailwind CSS directives - this file helps IDEs understand Tailwind syntax */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom layer examples for IDE recognition */
+@layer base {
+  /* Base styles */
+}
+
+@layer components {
+  /* Component styles */
+}
+
+@layer utilities {
+  /* Utility styles */
+}
+
+/* Apply directive examples for IDE recognition */
+.example-apply {
+  @apply text-white bg-black;
+}
+
+/* Screen directive examples for IDE recognition */
+@screen sm {
+  .example-screen {
+    display: block;
+  }
+}

@@ -1,7 +1,8 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatCurrency, formatDateShort } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { DailySpendData } from '@/types/api';
+import { TrendingUp } from 'lucide-react';
 
 interface DailySpendChartProps {
     data: DailySpendData[];
@@ -11,12 +12,15 @@ interface DailySpendChartProps {
 export default function DailySpendChart({ data, loading = false }: DailySpendChartProps) {
     if (loading) {
         return (
-            <Card>
+            <Card className="chart-container">
                 <CardHeader>
-                    <CardTitle>Daily Spend Trend</CardTitle>
+                    <div className="flex items-center space-x-2">
+                        <TrendingUp className="h-5 w-5 text-green-400" />
+                        <CardTitle className="text-white">Daily Spend Trend</CardTitle>
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="h-80 animate-pulse bg-slate-200 rounded"></div>
+                    <div className="h-80 skeleton rounded shimmer"></div>
                 </CardContent>
             </Card>
         );
@@ -25,9 +29,9 @@ export default function DailySpendChart({ data, loading = false }: DailySpendCha
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
             return (
-                <div className="bg-white p-3 border border-slate-200 rounded-lg shadow-lg">
-                    <p className="font-medium text-slate-900">{formatDateShort(label)}</p>
-                    <p className="text-blue-600">
+                <div className="bg-gray-900/95 border border-gray-700 p-3 rounded-lg shadow-lg backdrop-blur-sm">
+                    <p className="font-medium text-white">{label}</p>
+                    <p className="text-green-400">
                         Cost: {formatCurrency(payload[0].value)}
                     </p>
                 </div>
@@ -37,33 +41,36 @@ export default function DailySpendChart({ data, loading = false }: DailySpendCha
     };
 
     return (
-        <Card>
+        <Card className="chart-container animate-slide-in-right">
             <CardHeader>
-                <CardTitle>Daily Spend Trend</CardTitle>
+                <div className="flex items-center space-x-2">
+                    <TrendingUp className="h-5 w-5 text-green-400" />
+                    <CardTitle className="text-white">Daily Spend Trend</CardTitle>
+                </div>
             </CardHeader>
             <CardContent>
                 <ResponsiveContainer width="100%" height={320}>
                     <LineChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
                         <XAxis
-                            dataKey="date"
-                            tick={{ fontSize: 12 }}
-                            stroke="#64748b"
-                            tickFormatter={(value) => formatDateShort(value)}
+                            dataKey="formattedDate"
+                            tick={{ fontSize: 12, fill: '#9ca3af' }}
+                            stroke="#9ca3af"
                         />
                         <YAxis
-                            tick={{ fontSize: 12 }}
-                            stroke="#64748b"
-                            tickFormatter={(value) => `$${value}`}
+                            tick={{ fontSize: 12, fill: '#9ca3af' }}
+                            stroke="#9ca3af"
+                            tickFormatter={(value) => `${value}`}
                         />
                         <Tooltip content={<CustomTooltip />} />
                         <Line
                             type="monotone"
                             dataKey="cost"
-                            stroke="#3b82f6"
-                            strokeWidth={2}
-                            dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
-                            activeDot={{ r: 6, stroke: '#3b82f6', strokeWidth: 2 }}
+                            stroke="#10b981"
+                            strokeWidth={3}
+                            dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
+                            activeDot={{ r: 6, stroke: '#10b981', strokeWidth: 2 }}
+                            className="drop-shadow-sm"
                         />
                     </LineChart>
                 </ResponsiveContainer>
