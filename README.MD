@@ -116,10 +116,19 @@ cloudcost/
 ### Development Commands
 
 ```bash
-# Data operations
+# Phase 2 - Data Layer
 make generate-data      # Generate sample CUR data
 make run-ingestion      # Run ingestion service
 make test-ingestion     # Test ingestion pipeline
+
+# Phase 3 - API Service
+make run-api            # Run API service
+make test-api           # Test all API endpoints
+make api-health         # Test health endpoint
+make api-summary        # Get cost summary
+make api-daily          # Get daily costs
+make api-jobs           # List ingestion jobs
+make api-ingest         # Trigger local ingestion
 
 # Database operations
 make db-status          # Show database status
@@ -129,6 +138,10 @@ make db-connect         # Connect to PostgreSQL
 make terraform-plan     # Plan infrastructure changes
 make docker-up          # Start local services
 make docker-down        # Stop local services
+
+# Full setup
+make setup-phase2       # Complete Phase 2 setup
+make setup-phase3       # Complete Phase 3 setup
 
 # Cleanup
 make clean              # Clean generated files
@@ -155,7 +168,7 @@ make clean              # Clean generated files
 
 - **Phase 1** ✅ Foundation & Infrastructure
 - **Phase 2** ✅ Data Layer & Local Ingestion
-- **Phase 3** ⏳ S3-Based Ingestion & APIs
+- **Phase 3** ✅ S3-Based Ingestion & APIs
 - **Phase 4** ⏳ Cost Analytics & Spike Detection
 - **Phase 5** ⏳ Recommendation Engine (FinOps)
 - **Phase 6** ⏳ Forecasting (Lightweight)
@@ -189,31 +202,97 @@ POSTGRES_PASSWORD=cost_pass
 CUR_BUCKET_NAME=cloud-cost-cur-data-harshith
 ```
 
-## 📈 Current Status (Phase 2 Complete)
+## 📈 Current Status (Phase 3 Complete)
 
 ### ✅ Working Features
 
-- **Data Generation**: Realistic CUR data generation with 12 AWS services
-- **DuckDB Analytics**: Efficient Parquet processing and aggregation
-- **PostgreSQL Storage**: Structured storage with proper indexing
-- **Job Tracking**: Complete ingestion job monitoring
-- **Error Handling**: Robust error handling and logging
-- **Testing**: Comprehensive test suite and verification
+**Phase 1 - Infrastructure:**
+- Terraform configuration for AWS S3 and IAM
+- Secure S3 bucket with proper access controls
+- IAM policies with least privilege access
+
+**Phase 2 - Data Layer:**
+- Realistic CUR data generation with 12 AWS services
+- DuckDB analytics for efficient Parquet processing
+- PostgreSQL storage with proper indexing and job tracking
+
+**Phase 3 - Cloud-Native APIs:**
+- **HTTP API Service**: RESTful endpoints for ingestion and analytics
+- **S3 Integration**: Direct ingestion from S3 using DuckDB httpfs
+- **Local File Support**: Process local Parquet files for development
+- **Job Tracking**: Monitor ingestion job status and progress
+- **Cost Analytics**: Query cost summaries and daily breakdowns
+- **Health Monitoring**: Health check endpoint for service monitoring
+- **CORS Support**: Cross-origin requests for frontend integration
+
+### 🌐 API Endpoints
+
+```
+GET  /health           - Health check and service status
+POST /ingest           - Trigger data ingestion (S3 or local)
+GET  /jobs             - List recent ingestion jobs
+GET  /jobs/{id}        - Get specific job status
+GET  /cost/summary     - Get comprehensive cost summary
+GET  /cost/daily       - Get daily cost breakdown
+```
+
+### 📊 Sample API Usage
+
+```bash
+# Health check
+curl http://localhost:8080/health | jq
+
+# Trigger S3 ingestion
+curl -X POST http://localhost:8080/ingest \
+  -H "Content-Type: application/json" \
+  -d '{"source": "s3", "file_path": "s3://bucket/cur/*.parquet"}' | jq
+
+# Get cost summary
+curl "http://localhost:8080/cost/summary?start_date=2025-12-01" | jq
+
+# Get daily costs
+curl "http://localhost:8080/cost/daily?limit=7" | jq
+```
 
 ### 📊 Sample Output
 
+**Cost Summary Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "total_cost": 99.73,
+      "services_used": 12,
+      "date_range": {
+        "start_date": "2025-11-26T00:00:00Z",
+        "end_date": "2025-12-26T00:00:00Z"
+      }
+    },
+    "service_costs": [
+      {
+        "service": "AmazonElastiCache",
+        "total_cost": 41.29,
+        "percentage": 41.4,
+        "avg_daily_cost": 5.90
+      }
+    ]
+  }
+}
 ```
-🚀 Starting CloudCost Ingestion Service
-✅ PostgreSQL connection established
-✅ DuckDB extensions loaded successfully
-📊 Analyzed 82 daily cost summaries from sample_cur.parquet
-🔍 Analyzed 194 resource cost records from sample_cur.parquet
 
-📊 === INGESTION SUMMARY ===
-💰 Total Cost (30 days): $91.61
-🏷️  Services Used: 12
-📅 Records: 82 daily summaries
-✅ Ingestion completed successfully!
+**Ingestion Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "job_id": "uuid-here",
+    "status": "completed",
+    "records_processed": 284,
+    "records_inserted": 284,
+    "processing_time_ms": 179
+  }
+}
 ```
 
 ## 🤝 Contributing
