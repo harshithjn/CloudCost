@@ -1,0 +1,44 @@
+{
+  "operation": "add_documents",
+  "documents": [
+    {
+      "document_id": "finops-guide-ec2-optimization",
+      "title": "EC2 Cost Optimization Best Practices",
+      "content": "EC2 cost optimization involves several key strategies: 1) Right-sizing instances based on actual usage patterns. Monitor CPU, memory, and network utilization over time to identify oversized instances. 2) Using Reserved Instances for predictable workloads can provide up to 75% savings compared to On-Demand pricing. 3) Spot Instances for fault-tolerant workloads can reduce costs by up to 90%. 4) Auto Scaling helps match capacity to demand, preventing over-provisioning. 5) Instance scheduling for development and testing environments can significantly reduce costs by stopping instances during off-hours. 6) Storage optimization includes using appropriate EBS volume types and implementing lifecycle policies. 7) Data transfer optimization by using CloudFront and keeping resources in the same region. 8) Regular cost reviews and tagging strategies for better cost allocation and tracking.",
+      "document_type": "best_practices",
+      "tags": ["ec2", "cost_optimization", "rightsizing", "reserved_instances", "spot_instances"],
+      "metadata": {
+        "author": "FinOps Team",
+        "version": "2.1",
+        "last_updated": "2025-01-15",
+        "category": "cost_optimization"
+      }
+    },
+    {
+      "document_id": "troubleshooting-cost-spikes",
+      "title": "Troubleshooting Sudden Cost Increases",
+      "content": "When investigating cost spikes, follow this systematic approach: 1) Identify the timeframe and services affected using cost and billing dashboards. 2) Check CloudTrail logs for recent infrastructure changes, deployments, or configuration modifications. 3) Review CloudWatch metrics for unusual resource utilization patterns. 4) Examine auto-scaling events and policies that might have triggered resource scaling. 5) Investigate data transfer patterns and cross-region traffic. 6) Check for new resources launched without proper tagging or approval. 7) Review application logs for errors that might cause retry loops or inefficient processing. 8) Validate backup and snapshot policies that might be creating unexpected storage costs. 9) Check for compromised credentials that could lead to unauthorized resource usage. 10) Implement immediate cost controls if the spike is ongoing, such as setting billing alerts or temporarily scaling down non-critical resources.",
+      "document_type": "troubleshooting",
+      "tags": ["cost_spikes", "troubleshooting", "incident_response", "cloudtrail", "monitoring"],
+      "metadata": {
+        "author": "Cloud Operations Team",
+        "version": "1.3",
+        "last_updated": "2025-01-10",
+        "category": "incident_analysis"
+      }
+    },
+    {
+      "document_id": "aws-rightsizing-methodology",
+      "title": "AWS Resource Rightsizing Methodology",
+      "content": "Rightsizing is the process of matching instance types and sizes to your workload performance and capacity requirements at the lowest possible cost. The methodology includes: 1) Baseline establishment by collecting at least 2 weeks of performance data including CPU, memory, network, and storage metrics. 2) Analysis of utilization patterns to identify peak, average, and minimum resource usage. 3) Performance requirements assessment including response time, throughput, and availability needs. 4) Instance family evaluation considering compute-optimized, memory-optimized, or general-purpose instances. 5) Cost-benefit analysis comparing current costs with proposed instance types. 6) Testing and validation in non-production environments before implementing changes. 7) Gradual rollout with monitoring to ensure performance requirements are met. 8) Continuous monitoring and periodic re-evaluation as workload patterns change. Tools like AWS Compute Optimizer, CloudWatch, and third-party solutions can automate much of this analysis.",
+      "document_type": "methodology",
+      "tags": ["rightsizing", "performance", "methodology", "compute_optimizer", "monitoring"],
+      "metadata": {
+        "author": "AWS Solutions Architecture Team",
+        "version": "3.0",
+        "last_updated": "2025-01-20",
+        "category": "optimization"
+      }
+    }
+  ]
+}

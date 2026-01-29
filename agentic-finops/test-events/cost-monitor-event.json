@@ -1,0 +1,124 @@
+{
+  "source": "cloudcost.ingestion",
+  "detail-type": "Cost Data Ingested",
+  "detail": {
+    "cost_data": {
+      "daily_costs": [
+        {
+          "date": "2025-01-20",
+          "total_cost": 150.75,
+          "service_count": 8,
+          "top_services": [
+            {"service": "EC2-Instance", "cost": 85.50},
+            {"service": "RDS", "cost": 35.25},
+            {"service": "S3", "cost": 15.00}
+          ]
+        },
+        {
+          "date": "2025-01-21",
+          "total_cost": 165.80,
+          "service_count": 8,
+          "top_services": [
+            {"service": "EC2-Instance", "cost": 95.30},
+            {"service": "RDS", "cost": 38.50},
+            {"service": "S3", "cost": 16.00}
+          ]
+        },
+        {
+          "date": "2025-01-22",
+          "total_cost": 285.40,
+          "service_count": 9,
+          "top_services": [
+            {"service": "EC2-Instance", "cost": 185.75},
+            {"service": "RDS", "cost": 55.65},
+            {"service": "Lambda", "cost": 25.00}
+          ]
+        }
+      ],
+      "service_costs": [
+        {
+          "service": "EC2-Instance",
+          "total_cost": 366.55,
+          "percentage": 60.2,
+          "days_active": 3,
+          "avg_daily_cost": 122.18
+        },
+        {
+          "service": "RDS",
+          "total_cost": 129.40,
+          "percentage": 21.3,
+          "days_active": 3,
+          "avg_daily_cost": 43.13
+        },
+        {
+          "service": "S3",
+          "total_cost": 47.00,
+          "percentage": 7.7,
+          "days_active": 3,
+          "avg_daily_cost": 15.67
+        },
+        {
+          "service": "Lambda",
+          "total_cost": 65.00,
+          "percentage": 10.7,
+          "days_active": 2,
+          "avg_daily_cost": 32.50
+        }
+      ],
+      "resource_costs": [
+        {
+          "date": "2025-01-22",
+          "service": "EC2-Instance",
+          "resource_id": "i-0123456789abcdef0",
+          "availability_zone": "us-east-1a",
+          "usage_type": "BoxUsage:m5.large",
+          "cost": 45.75,
+          "usage_amount": 24.0,
+          "tags": {
+            "Environment": "production",
+            "Team": "backend",
+            "Project": "api-server"
+          }
+        },
+        {
+          "date": "2025-01-22",
+          "service": "RDS",
+          "resource_id": "mydb-instance-1",
+          "availability_zone": "us-east-1b",
+          "usage_type": "InstanceUsage:db.t3.medium",
+          "cost": 28.50,
+          "usage_amount": 24.0,
+          "tags": {
+            "Environment": "production",
+            "Team": "backend",
+            "Project": "database"
+          }
+        },
+        {
+          "date": "2025-01-22",
+          "service": "EC2-Instance",
+          "resource_id": "i-0987654321fedcba0",
+          "availability_zone": "us-east-1c",
+          "usage_type": "BoxUsage:t3.micro",
+          "cost": 2.15,
+          "usage_amount": 24.0,
+          "tags": {
+            "Environment": "development",
+            "Team": "frontend",
+            "Project": "test-server"
+          }
+        }
+      ]
+    },
+    "ingestion_metadata": {
+      "ingestion_id": "ing-20250122-001",
+      "source_file": "s3://cost-data-bucket/cur/20250122/data.parquet",
+      "records_processed": 15420,
+      "processing_time_ms": 2850,
+      "timestamp": "2025-01-22T10:30:00Z"
+    }
+  },
+  "time": "2025-01-22T10:30:00Z",
+  "region": "us-east-1",
+  "account": "123456789012"
+}

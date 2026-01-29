@@ -1,0 +1,47 @@
+{
+  "cost_data": {
+    "daily_costs": [
+      {
+        "date": "2025-01-20",
+        "total_cost": 150.75,
+        "service_count": 8
+      },
+      {
+        "date": "2025-01-21",
+        "total_cost": 165.80,
+        "service_count": 8
+      },
+      {
+        "date": "2025-01-22",
+        "total_cost": 285.40,
+        "service_count": 9
+      }
+    ],
+    "service_costs": [
+      {
+        "service": "EC2-Instance",
+        "total_cost": 366.55,
+        "percentage": 60.2
+      },
+      {
+        "service": "RDS",
+        "total_cost": 129.40,
+        "percentage": 21.3
+      }
+    ],
+    "resource_costs": [
+      {
+        "service": "EC2-Instance",
+        "resource_id": "i-0123456789abcdef0",
+        "cost": 45.75,
+        "usage_amount": 24.0
+      }
+    ]
+  },
+  "trigger_metadata": {
+    "trigger_type": "scheduled",
+    "schedule": "daily_analysis",
+    "triggered_at": "2025-01-22T09:00:00Z",
+    "workflow_version": "1.0"
+  }
+}

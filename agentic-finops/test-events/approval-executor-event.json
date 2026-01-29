@@ -1,0 +1,47 @@
+{
+  "source": "finops.approval-workflow",
+  "detail-type": "Approval Granted",
+  "detail": {
+    "action_id": "action-resize-20250122-001",
+    "recommendation_id": "rec-20250122-001",
+    "approval_context": {
+      "approved_by": "john.smith@company.com",
+      "approval_level": "manager",
+      "approval_timestamp": "2025-01-22T11:15:00Z",
+      "approval_reason": "Cost savings justified and low risk",
+      "workflow_token": "approval-workflow-20250122-001"
+    },
+    "action_details": {
+      "action_id": "action-resize-20250122-001",
+      "recommendation_id": "rec-20250122-001",
+      "action_type": "resize_instance",
+      "service_name": "EC2-Instance",
+      "resource_id": "i-0123456789abcdef0",
+      "region": "us-east-1",
+      "action_parameters": {
+        "old_instance_type": "m5.xlarge",
+        "new_instance_type": "m5.large",
+        "resize_reason": "Right-sizing based on utilization analysis",
+        "expected_performance_impact": "minimal",
+        "rollback_plan": "Resize back to m5.xlarge if performance issues detected"
+      },
+      "estimated_savings": 45.60,
+      "risk_assessment": "Low risk - similar instance family with adequate capacity for current workload",
+      "approved_by": "john.smith@company.com",
+      "approval_timestamp": "2025-01-22T11:15:00Z",
+      "status": "approved"
+    },
+    "execution_metadata": {
+      "execution_window": "2025-01-22T12:00:00Z to 2025-01-22T14:00:00Z",
+      "maintenance_window": true,
+      "notification_sent": true,
+      "stakeholders_notified": [
+        "backend-team@company.com",
+        "devops@company.com"
+      ]
+    }
+  },
+  "time": "2025-01-22T11:15:30Z",
+  "region": "us-east-1",
+  "account": "123456789012"
+}

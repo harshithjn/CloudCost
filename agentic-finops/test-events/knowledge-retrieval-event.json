@@ -1,0 +1,12 @@
+{
+  "operation": "retrieve",
+  "query": "EC2 instance cost spike troubleshooting and optimization strategies",
+  "context_type": "cost_optimization",
+  "max_results": 5,
+  "metadata": {
+    "requesting_agent": "cost_diagnosis_agent",
+    "finding_id": "finding-spike-20250122-001",
+    "service_name": "EC2-Instance",
+    "correlation_id": "corr-20250122-001"
+  }
+}

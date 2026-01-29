@@ -1,0 +1,83 @@
+{
+  "source": "finops.cost-diagnosis",
+  "detail-type": "Cost Diagnosis Completed",
+  "detail": {
+    "finding_id": "finding-spike-20250122-001",
+    "diagnosis_result": {
+      "diagnosis_id": "diag-20250122-001",
+      "finding_id": "finding-spike-20250122-001",
+      "diagnosis_type": "cost_spike_analysis",
+      "root_causes": [
+        "Instance type change or scaling event",
+        "Increased data transfer or storage usage",
+        "New instances launched without termination of old ones"
+      ],
+      "recommendations": [
+        "Review instance rightsizing opportunities",
+        "Implement auto-scaling policies",
+        "Review data transfer patterns",
+        "Audit instance lifecycle management"
+      ],
+      "evidence": [
+        "EC2 instance i-0123456789abcdef0 cost increased",
+        "Instance metrics analysis required",
+        "Review CloudWatch metrics for utilization patterns"
+      ],
+      "timeline": [
+        {
+          "timestamp": "2025-01-15T10:00:00Z",
+          "event": "Baseline period",
+          "cost_impact": 0,
+          "description": "Normal cost levels observed"
+        },
+        {
+          "timestamp": "2025-01-21T10:00:00Z",
+          "event": "Cost increase detected",
+          "cost_impact": 100.25,
+          "description": "Cost spike detected in EC2-Instance"
+        },
+        {
+          "timestamp": "2025-01-22T10:30:00Z",
+          "event": "Diagnosis initiated",
+          "cost_impact": 0,
+          "description": "Root cause analysis started"
+        }
+      ],
+      "confidence_score": 0.8,
+      "next_actions": [
+        "Review diagnosis findings with stakeholders",
+        "Validate root cause hypotheses with additional data",
+        "Develop remediation plan",
+        "Implement immediate cost controls if spike continues"
+      ],
+      "diagnosed_at": "2025-01-22T10:45:00Z",
+      "diagnosed_by": "cost_diagnosis_agent"
+    },
+    "knowledge_context": {
+      "retrieval_id": "retr-20250122-001",
+      "context_items": [
+        {
+          "content": "EC2 cost optimization involves several key strategies: Right-sizing instances based on actual usage patterns, using Reserved Instances for predictable workloads, and implementing auto-scaling policies.",
+          "relevance_score": 0.92,
+          "document_title": "EC2 Cost Optimization Best Practices",
+          "key_concepts": ["rightsizing", "reserved instances", "auto scaling"]
+        },
+        {
+          "content": "When investigating cost spikes, check CloudTrail logs for recent infrastructure changes and review auto-scaling events that might have triggered resource scaling.",
+          "relevance_score": 0.88,
+          "document_title": "Troubleshooting Sudden Cost Increases",
+          "key_concepts": ["cost spikes", "cloudtrail", "auto scaling"]
+        }
+      ],
+      "context_summary": {
+        "summary": "Found relevant guidance on EC2 cost optimization and cost spike troubleshooting",
+        "key_themes": ["rightsizing", "auto scaling", "cost spikes"],
+        "confidence": 0.9
+      }
+    },
+    "timestamp": "2025-01-22T10:45:30Z"
+  },
+  "time": "2025-01-22T10:45:30Z",
+  "region": "us-east-1",
+  "account": "123456789012"
+}

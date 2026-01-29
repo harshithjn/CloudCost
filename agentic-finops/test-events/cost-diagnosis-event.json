@@ -1,0 +1,73 @@
+{
+  "source": "finops.cost-monitor",
+  "detail-type": "Cost Findings Generated",
+  "detail": {
+    "agent_id": "cost_monitor_agent",
+    "findings_count": 2,
+    "findings": [
+      {
+        "finding_id": "finding-spike-20250122-001",
+        "finding_type": "cost_spike",
+        "service_name": "EC2-Instance",
+        "resource_id": "i-0123456789abcdef0",
+        "region": "us-east-1",
+        "title": "Cost spike detected: 2.2x increase",
+        "description": "Daily cost increased from $85.50 to $185.75 (2.2x increase)",
+        "current_cost": 185.75,
+        "potential_savings": 100.25,
+        "confidence_score": 0.85,
+        "severity": "high",
+        "priority": "high",
+        "evidence": [
+          "Current cost: $185.75",
+          "7-day baseline: $85.50",
+          "Spike ratio: 2.17x",
+          "Date: 2025-01-22"
+        ],
+        "tags": {
+          "Environment": "production",
+          "Team": "backend",
+          "Project": "api-server"
+        },
+        "agent_id": "cost_monitor_agent",
+        "agent_reasoning": "Detected 2.2x cost increase above baseline threshold of 1.5x",
+        "status": "active",
+        "created_at": "2025-01-22T10:30:15Z",
+        "updated_at": "2025-01-22T10:30:15Z"
+      },
+      {
+        "finding_id": "finding-underutil-20250122-002",
+        "finding_type": "underutilized",
+        "service_name": "EC2-Instance",
+        "resource_id": "i-0987654321fedcba0",
+        "region": "us-east-1",
+        "title": "Potentially underutilized resource",
+        "description": "Resource i-0987654321fedcba0 in EC2-Instance may be underutilized",
+        "current_cost": 65.40,
+        "potential_savings": 19.62,
+        "confidence_score": 0.6,
+        "severity": "low",
+        "priority": "low",
+        "evidence": [
+          "Resource ID: i-0987654321fedcba0",
+          "Current cost: $65.40",
+          "Usage pattern indicates potential underutilization"
+        ],
+        "tags": {
+          "Environment": "development",
+          "Team": "frontend",
+          "Project": "test-server"
+        },
+        "agent_id": "cost_monitor_agent",
+        "agent_reasoning": "Resource shows patterns consistent with underutilization",
+        "status": "active",
+        "created_at": "2025-01-22T10:30:18Z",
+        "updated_at": "2025-01-22T10:30:18Z"
+      }
+    ],
+    "timestamp": "2025-01-22T10:30:20Z"
+  },
+  "time": "2025-01-22T10:30:20Z",
+  "region": "us-east-1",
+  "account": "123456789012"
+}

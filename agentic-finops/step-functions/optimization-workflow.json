@@ -1,0 +1,426 @@
+{
+  "Comment": "Agentic FinOps Optimization Workflow - Orchestrates the complete cost optimization process from detection to execution",
+  "StartAt": "CostMonitoringTrigger",
+  "States": {
+    "CostMonitoringTrigger": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${CostMonitorAgentFunction}",
+        "Payload": {
+          "source": "step-functions",
+          "detail": {
+            "cost_data.$": "$.cost_data",
+            "trigger_type": "scheduled_analysis"
+          }
+        }
+      },
+      "ResultPath": "$.monitoring_result",
+      "Next": "CheckFindingsGenerated",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "HandleMonitoringFailure",
+          "ResultPath": "$.error"
+        }
+      ]
+    },
+    
+    "CheckFindingsGenerated": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.monitoring_result.Payload.findings_generated",
+          "NumericGreaterThan": 0,
+          "Next": "ProcessFindings"
+        }
+      ],
+      "Default": "NoFindingsEnd"
+    },
+    
+    "ProcessFindings": {
+      "Type": "Map",
+      "ItemsPath": "$.monitoring_result.Payload.findings",
+      "MaxConcurrency": 5,
+      "Iterator": {
+        "StartAt": "DiagnoseFinding",
+        "States": {
+          "DiagnoseFinding": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${CostDiagnosisAgentFunction}",
+              "Payload": {
+                "detail": {
+                  "finding_id.$": "$.finding_id"
+                }
+              }
+            },
+            "ResultPath": "$.diagnosis_result",
+            "Next": "RetrieveKnowledge",
+            "Retry": [
+              {
+                "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ]
+          },
+          
+          "RetrieveKnowledge": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${KnowledgeRetrievalAgentFunction}",
+              "Payload": {
+                "operation": "retrieve",
+                "query.$": "$.title",
+                "context_type": "cost_optimization",
+                "max_results": 3
+              }
+            },
+            "ResultPath": "$.knowledge_result",
+            "Next": "CreateOptimizationPlan",
+            "Retry": [
+              {
+                "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ]
+          },
+          
+          "CreateOptimizationPlan": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${OptimizationPlannerAgentFunction}",
+              "Payload": {
+                "detail": {
+                  "finding_id.$": "$.finding_id",
+                  "diagnosis_context.$": "$.diagnosis_result.Payload",
+                  "knowledge_context.$": "$.knowledge_result.Payload"
+                }
+              }
+            },
+            "ResultPath": "$.optimization_plan",
+            "Next": "CheckApprovalRequired"
+          },
+          
+          "CheckApprovalRequired": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Variable": "$.optimization_plan.Payload.requires_approval",
+                "BooleanEquals": true,
+                "Next": "WaitForApproval"
+              },
+              {
+                "Variable": "$.severity",
+                "StringEquals": "critical",
+                "Next": "WaitForApproval"
+              }
+            ],
+            "Default": "AutoApproveOptimization"
+          },
+          
+          "WaitForApproval": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Approval Required",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "optimization_plan.$": "$.optimization_plan.Payload",
+                    "approval_required": true,
+                    "workflow_token.$": "$$.Execution.Name"
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "Next": "WaitForApprovalCallback"
+          },
+          
+          "WaitForApprovalCallback": {
+            "Type": "Wait",
+            "Seconds": 3600,
+            "Next": "CheckApprovalStatus"
+          },
+          
+          "CheckApprovalStatus": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::dynamodb:getItem",
+            "Parameters": {
+              "TableName": "${RecommendationsTable}",
+              "Key": {
+                "recommendation_id": {
+                  "S.$": "$.optimization_plan.Payload.recommendations[0].recommendation_id"
+                }
+              }
+            },
+            "ResultPath": "$.approval_status",
+            "Next": "EvaluateApproval"
+          },
+          
+          "EvaluateApproval": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Variable": "$.approval_status.Item.status.S",
+                "StringEquals": "approved",
+                "Next": "ExecuteOptimization"
+              },
+              {
+                "Variable": "$.approval_status.Item.status.S",
+                "StringEquals": "rejected",
+                "Next": "ApprovalRejected"
+              }
+            ],
+            "Default": "ApprovalTimeout"
+          },
+          
+          "AutoApproveOptimization": {
+            "Type": "Pass",
+            "Result": {
+              "auto_approved": true,
+              "approved_by": "system",
+              "approval_reason": "Low risk optimization auto-approved"
+            },
+            "ResultPath": "$.approval_result",
+            "Next": "ExecuteOptimization"
+          },
+          
+          "ExecuteOptimization": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${ApprovalExecutorAgentFunction}",
+              "Payload": {
+                "detail": {
+                  "action_id.$": "$.optimization_plan.Payload.actions[0].action_id",
+                  "approval_context.$": "$.approval_result"
+                }
+              }
+            },
+            "ResultPath": "$.execution_result",
+            "Next": "ValidateExecution",
+            "Retry": [
+              {
+                "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+                "IntervalSeconds": 5,
+                "MaxAttempts": 2,
+                "BackoffRate": 2.0
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": ["States.ALL"],
+                "Next": "ExecutionFailed",
+                "ResultPath": "$.execution_error"
+              }
+            ]
+          },
+          
+          "ValidateExecution": {
+            "Type": "Choice",
+            "Choices": [
+              {
+                "Variable": "$.execution_result.Payload.status",
+                "StringEquals": "implemented",
+                "Next": "ExecutionSuccess"
+              },
+              {
+                "Variable": "$.execution_result.Payload.status",
+                "StringEquals": "simulated",
+                "Next": "ExecutionSimulated"
+              }
+            ],
+            "Default": "ExecutionFailed"
+          },
+          
+          "ExecutionSuccess": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Optimization Completed",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "execution_result.$": "$.execution_result.Payload",
+                    "status": "success",
+                    "savings_achieved.$": "$.execution_result.Payload.estimated_savings"
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "End": true
+          },
+          
+          "ExecutionSimulated": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Optimization Simulated",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "execution_result.$": "$.execution_result.Payload",
+                    "status": "simulated",
+                    "dry_run": true
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "End": true
+          },
+          
+          "ExecutionFailed": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Optimization Failed",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "error.$": "$.execution_error",
+                    "status": "failed"
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "End": true
+          },
+          
+          "ApprovalRejected": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Optimization Rejected",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "status": "rejected",
+                    "reason": "Human approval rejected"
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "End": true
+          },
+          
+          "ApprovalTimeout": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+            "Parameters": {
+              "Entries": [
+                {
+                  "Source": "finops.optimization-workflow",
+                  "DetailType": "Optimization Timeout",
+                  "Detail": {
+                    "finding_id.$": "$.finding_id",
+                    "status": "timeout",
+                    "reason": "Approval timeout exceeded"
+                  },
+                  "EventBusName": "${EventBusName}"
+                }
+              ]
+            },
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.processing_results",
+      "Next": "GenerateWorkflowSummary"
+    },
+    
+    "GenerateWorkflowSummary": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.optimization-workflow",
+            "DetailType": "Workflow Completed",
+            "Detail": {
+              "workflow_id.$": "$$.Execution.Name",
+              "findings_processed.$": "$.monitoring_result.Payload.findings_generated",
+              "processing_results.$": "$.processing_results",
+              "completed_at.$": "$$.State.EnteredTime",
+              "status": "completed"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    },
+    
+    "NoFindingsEnd": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.optimization-workflow",
+            "DetailType": "Workflow Completed",
+            "Detail": {
+              "workflow_id.$": "$$.Execution.Name",
+              "findings_processed": 0,
+              "status": "no_findings",
+              "message": "No cost findings detected"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    },
+    
+    "HandleMonitoringFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.optimization-workflow",
+            "DetailType": "Workflow Failed",
+            "Detail": {
+              "workflow_id.$": "$$.Execution.Name",
+              "error.$": "$.error",
+              "status": "failed",
+              "stage": "cost_monitoring"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    }
+  }
+}

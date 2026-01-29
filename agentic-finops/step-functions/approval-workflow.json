@@ -1,0 +1,593 @@
+{
+  "Comment": "Human-in-the-loop approval workflow for high-risk optimization actions",
+  "StartAt": "ValidateApprovalRequest",
+  "States": {
+    "ValidateApprovalRequest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ApprovalValidatorFunction}",
+        "Payload": {
+          "recommendation_id.$": "$.recommendation_id",
+          "approval_request.$": "$"
+        }
+      },
+      "ResultPath": "$.validation_result",
+      "Next": "CheckValidationResult",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "ValidationFailed",
+          "ResultPath": "$.validation_error"
+        }
+      ]
+    },
+    
+    "CheckValidationResult": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.validation_result.Payload.valid",
+          "BooleanEquals": true,
+          "Next": "DetermineApprovalLevel"
+        }
+      ],
+      "Default": "ValidationFailed"
+    },
+    
+    "DetermineApprovalLevel": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.estimated_savings",
+              "NumericGreaterThan": 10000
+            },
+            {
+              "Variable": "$.risk_level",
+              "StringEquals": "high"
+            }
+          ],
+          "Next": "RequireExecutiveApproval"
+        },
+        {
+          "Or": [
+            {
+              "Variable": "$.estimated_savings",
+              "NumericGreaterThan": 5000
+            },
+            {
+              "Variable": "$.risk_level",
+              "StringEquals": "medium"
+            }
+          ],
+          "Next": "RequireManagerApproval"
+        }
+      ],
+      "Default": "RequireTeamLeadApproval"
+    },
+    
+    "RequireExecutiveApproval": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "NotifyExecutiveTeam",
+          "States": {
+            "NotifyExecutiveTeam": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:sns:publish",
+              "Parameters": {
+                "TopicArn": "${ExecutiveApprovalTopic}",
+                "Subject": "High-Risk Cost Optimization Requires Executive Approval",
+                "Message": {
+                  "recommendation_id.$": "$.recommendation_id",
+                  "title.$": "$.title",
+                  "estimated_savings.$": "$.estimated_savings",
+                  "risk_level.$": "$.risk_level",
+                  "approval_url": "${ApprovalPortalUrl}",
+                  "workflow_token.$": "$$.Execution.Name"
+                }
+              },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CreateApprovalTask",
+          "States": {
+            "CreateApprovalTask": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::dynamodb:putItem",
+              "Parameters": {
+                "TableName": "${ApprovalTasksTable}",
+                "Item": {
+                  "task_id": {
+                    "S.$": "$$.Execution.Name"
+                  },
+                  "recommendation_id": {
+                    "S.$": "$.recommendation_id"
+                  },
+                  "approval_level": {
+                    "S": "executive"
+                  },
+                  "status": {
+                    "S": "pending"
+                  },
+                  "created_at": {
+                    "S.$": "$$.State.EnteredTime"
+                  },
+                  "expires_at": {
+                    "S.$": "States.Format('{}', States.StringToJson(States.ArrayGetItem(States.StringSplit(States.Format('{}', States.MathAdd(States.StringToJson(States.ArrayGetItem(States.StringSplit($$.State.EnteredTime, 'T'), 0)), 86400000)), '.'), 0)))"
+                  }
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "WaitForExecutiveApproval"
+    },
+    
+    "RequireManagerApproval": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "NotifyManagers",
+          "States": {
+            "NotifyManagers": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:sns:publish",
+              "Parameters": {
+                "TopicArn": "${ManagerApprovalTopic}",
+                "Subject": "Cost Optimization Requires Manager Approval",
+                "Message": {
+                  "recommendation_id.$": "$.recommendation_id",
+                  "title.$": "$.title",
+                  "estimated_savings.$": "$.estimated_savings",
+                  "risk_level.$": "$.risk_level",
+                  "approval_url": "${ApprovalPortalUrl}",
+                  "workflow_token.$": "$$.Execution.Name"
+                }
+              },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CreateManagerApprovalTask",
+          "States": {
+            "CreateManagerApprovalTask": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::dynamodb:putItem",
+              "Parameters": {
+                "TableName": "${ApprovalTasksTable}",
+                "Item": {
+                  "task_id": {
+                    "S.$": "$$.Execution.Name"
+                  },
+                  "recommendation_id": {
+                    "S.$": "$.recommendation_id"
+                  },
+                  "approval_level": {
+                    "S": "manager"
+                  },
+                  "status": {
+                    "S": "pending"
+                  },
+                  "created_at": {
+                    "S.$": "$$.State.EnteredTime"
+                  }
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "WaitForManagerApproval"
+    },
+    
+    "RequireTeamLeadApproval": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "NotifyTeamLeads",
+          "States": {
+            "NotifyTeamLeads": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:sns:publish",
+              "Parameters": {
+                "TopicArn": "${TeamLeadApprovalTopic}",
+                "Subject": "Cost Optimization Requires Team Lead Approval",
+                "Message": {
+                  "recommendation_id.$": "$.recommendation_id",
+                  "title.$": "$.title",
+                  "estimated_savings.$": "$.estimated_savings",
+                  "approval_url": "${ApprovalPortalUrl}",
+                  "workflow_token.$": "$$.Execution.Name"
+                }
+              },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CreateTeamLeadApprovalTask",
+          "States": {
+            "CreateTeamLeadApprovalTask": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::dynamodb:putItem",
+              "Parameters": {
+                "TableName": "${ApprovalTasksTable}",
+                "Item": {
+                  "task_id": {
+                    "S.$": "$$.Execution.Name"
+                  },
+                  "recommendation_id": {
+                    "S.$": "$.recommendation_id"
+                  },
+                  "approval_level": {
+                    "S": "team_lead"
+                  },
+                  "status": {
+                    "S": "pending"
+                  },
+                  "created_at": {
+                    "S.$": "$$.State.EnteredTime"
+                  }
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "WaitForTeamLeadApproval"
+    },
+    
+    "WaitForExecutiveApproval": {
+      "Type": "Wait",
+      "Seconds": 86400,
+      "Next": "CheckExecutiveApprovalStatus"
+    },
+    
+    "WaitForManagerApproval": {
+      "Type": "Wait",
+      "Seconds": 43200,
+      "Next": "CheckManagerApprovalStatus"
+    },
+    
+    "WaitForTeamLeadApproval": {
+      "Type": "Wait",
+      "Seconds": 14400,
+      "Next": "CheckTeamLeadApprovalStatus"
+    },
+    
+    "CheckExecutiveApprovalStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "${ApprovalTasksTable}",
+        "Key": {
+          "task_id": {
+            "S.$": "$$.Execution.Name"
+          }
+        }
+      },
+      "ResultPath": "$.approval_status",
+      "Next": "EvaluateExecutiveApproval"
+    },
+    
+    "CheckManagerApprovalStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "${ApprovalTasksTable}",
+        "Key": {
+          "task_id": {
+            "S.$": "$$.Execution.Name"
+          }
+        }
+      },
+      "ResultPath": "$.approval_status",
+      "Next": "EvaluateManagerApproval"
+    },
+    
+    "CheckTeamLeadApprovalStatus": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:getItem",
+      "Parameters": {
+        "TableName": "${ApprovalTasksTable}",
+        "Key": {
+          "task_id": {
+            "S.$": "$$.Execution.Name"
+          }
+        }
+      },
+      "ResultPath": "$.approval_status",
+      "Next": "EvaluateTeamLeadApproval"
+    },
+    
+    "EvaluateExecutiveApproval": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "approved",
+          "Next": "ApprovalGranted"
+        },
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "rejected",
+          "Next": "ApprovalDenied"
+        }
+      ],
+      "Default": "ExecutiveApprovalTimeout"
+    },
+    
+    "EvaluateManagerApproval": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "approved",
+          "Next": "ApprovalGranted"
+        },
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "rejected",
+          "Next": "ApprovalDenied"
+        }
+      ],
+      "Default": "ManagerApprovalTimeout"
+    },
+    
+    "EvaluateTeamLeadApproval": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "approved",
+          "Next": "ApprovalGranted"
+        },
+        {
+          "Variable": "$.approval_status.Item.status.S",
+          "StringEquals": "rejected",
+          "Next": "ApprovalDenied"
+        }
+      ],
+      "Default": "TeamLeadApprovalTimeout"
+    },
+    
+    "ApprovalGranted": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RecommendationsTable}",
+        "Key": {
+          "recommendation_id": {
+            "S.$": "$.recommendation_id"
+          }
+        },
+        "UpdateExpression": "SET #status = :status, approved_by = :approver, approval_timestamp = :timestamp",
+        "ExpressionAttributeNames": {
+          "#status": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":status": {
+            "S": "approved"
+          },
+          ":approver": {
+            "S.$": "$.approval_status.Item.approved_by.S"
+          },
+          ":timestamp": {
+            "S.$": "$$.State.EnteredTime"
+          }
+        }
+      },
+      "Next": "NotifyApprovalGranted"
+    },
+    
+    "ApprovalDenied": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RecommendationsTable}",
+        "Key": {
+          "recommendation_id": {
+            "S.$": "$.recommendation_id"
+          }
+        },
+        "UpdateExpression": "SET #status = :status, rejected_by = :rejector, rejection_timestamp = :timestamp, rejection_reason = :reason",
+        "ExpressionAttributeNames": {
+          "#status": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":status": {
+            "S": "rejected"
+          },
+          ":rejector": {
+            "S.$": "$.approval_status.Item.rejected_by.S"
+          },
+          ":timestamp": {
+            "S.$": "$$.State.EnteredTime"
+          },
+          ":reason": {
+            "S.$": "$.approval_status.Item.rejection_reason.S"
+          }
+        }
+      },
+      "Next": "NotifyApprovalDenied"
+    },
+    
+    "ExecutiveApprovalTimeout": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RecommendationsTable}",
+        "Key": {
+          "recommendation_id": {
+            "S.$": "$.recommendation_id"
+          }
+        },
+        "UpdateExpression": "SET #status = :status, timeout_reason = :reason",
+        "ExpressionAttributeNames": {
+          "#status": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":status": {
+            "S": "timeout"
+          },
+          ":reason": {
+            "S": "Executive approval timeout (24 hours)"
+          }
+        }
+      },
+      "Next": "NotifyApprovalTimeout"
+    },
+    
+    "ManagerApprovalTimeout": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RecommendationsTable}",
+        "Key": {
+          "recommendation_id": {
+            "S.$": "$.recommendation_id"
+          }
+        },
+        "UpdateExpression": "SET #status = :status, timeout_reason = :reason",
+        "ExpressionAttributeNames": {
+          "#status": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":status": {
+            "S": "timeout"
+          },
+          ":reason": {
+            "S": "Manager approval timeout (12 hours)"
+          }
+        }
+      },
+      "Next": "NotifyApprovalTimeout"
+    },
+    
+    "TeamLeadApprovalTimeout": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::dynamodb:updateItem",
+      "Parameters": {
+        "TableName": "${RecommendationsTable}",
+        "Key": {
+          "recommendation_id": {
+            "S.$": "$.recommendation_id"
+          }
+        },
+        "UpdateExpression": "SET #status = :status, timeout_reason = :reason",
+        "ExpressionAttributeNames": {
+          "#status": "status"
+        },
+        "ExpressionAttributeValues": {
+          ":status": {
+            "S": "timeout"
+          },
+          ":reason": {
+            "S": "Team lead approval timeout (4 hours)"
+          }
+        }
+      },
+      "Next": "NotifyApprovalTimeout"
+    },
+    
+    "NotifyApprovalGranted": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.approval-workflow",
+            "DetailType": "Approval Granted",
+            "Detail": {
+              "recommendation_id.$": "$.recommendation_id",
+              "approved_by.$": "$.approval_status.Item.approved_by.S",
+              "approval_level.$": "$.approval_status.Item.approval_level.S",
+              "workflow_token.$": "$$.Execution.Name"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    },
+    
+    "NotifyApprovalDenied": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.approval-workflow",
+            "DetailType": "Approval Denied",
+            "Detail": {
+              "recommendation_id.$": "$.recommendation_id",
+              "rejected_by.$": "$.approval_status.Item.rejected_by.S",
+              "rejection_reason.$": "$.approval_status.Item.rejection_reason.S",
+              "workflow_token.$": "$$.Execution.Name"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    },
+    
+    "NotifyApprovalTimeout": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.approval-workflow",
+            "DetailType": "Approval Timeout",
+            "Detail": {
+              "recommendation_id.$": "$.recommendation_id",
+              "timeout_reason": "Approval timeout exceeded",
+              "workflow_token.$": "$$.Execution.Name"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    },
+    
+    "ValidationFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::aws-sdk:eventbridge:putEvents",
+      "Parameters": {
+        "Entries": [
+          {
+            "Source": "finops.approval-workflow",
+            "DetailType": "Approval Validation Failed",
+            "Detail": {
+              "recommendation_id.$": "$.recommendation_id",
+              "validation_error.$": "$.validation_error",
+              "workflow_token.$": "$$.Execution.Name"
+            },
+            "EventBusName": "${EventBusName}"
+          }
+        ]
+      },
+      "End": true
+    }
+  }
+}
